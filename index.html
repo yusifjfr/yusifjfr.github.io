@@ -173,11 +173,13 @@ ul{list-style:none}
 .mark-nav path{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
 
 
-/* ---------- Difference type ----------
-   The reference paints its copy in parchment and blends it with difference:
-   over the bare page |229-229| resolves to pure black, and over the sphere the
-   same rule inverts the body's colour into the teals and deep navies you see.
-   One declaration does both, so nothing has to be re-coloured per section. */
+/* ---------- Copy colour ----------
+   This copy used to be parchment in mix-blend-mode: difference, which is how
+   the reference gets its inverted teals over the sphere. It is beautiful and
+   it is brittle: ANY ancestor that opens a stacking context — opacity below
+   one, a transform, a clip-path, position sticky — cuts the blend off from
+   the page and the text renders raw parchment, i.e. white. That bit three
+   times here. Ink, painted directly, cannot do that. */
 .hero .display,
 .marquee,
 .section-head,
@@ -195,17 +197,10 @@ ul{list-style:none}
 .mail,
 .foot-cols,
 .foot-base,
-.hero-foot{
-  mix-blend-mode:difference;
-  color:var(--parchment);
+.hero-foot,
+.rail .label{
+  color:var(--ink);
 }
-/* The rail is position:sticky, and sticky opens a stacking context — anything
-   difference-blended inside it blends against the rail rather than the page
-   and comes out raw parchment. These labels are painted ink instead, like the
-   pill beside them. */
-.rail .label{mix-blend-mode:normal;color:var(--ink)}
-/* bordered controls stay literal — inverting a filled hover looks broken */
-.pill,.menu-btn,.tile-cap,.tile-mark,.wordmark{mix-blend-mode:normal}
 
 
 /* ---------- Reveal for blended blocks ----------
@@ -396,17 +391,16 @@ body.gl .sphere{display:none}
    ripples underneath them. */
 .logo-grid{
   display:grid;grid-template-columns:repeat(6,1fr);
-  border-top:1px solid rgba(229,228,224,.22);
-  border-left:1px solid rgba(229,228,224,.22);
-  mix-blend-mode:difference;color:var(--parchment);
+  border-top:1px solid var(--ash);
+  border-left:1px solid var(--ash);
 }
 .logo-cell{
   position:relative;
   aspect-ratio:2.15/1;
   display:flex;align-items:center;justify-content:center;
   padding:var(--s-15) var(--s-19);
-  border-right:1px solid rgba(229,228,224,.22);
-  border-bottom:1px solid rgba(229,228,224,.22);
+  border-right:1px solid var(--ash);
+  border-bottom:1px solid var(--ash);
   border-radius:var(--r-card);
   transition:opacity .3s ease;
 }
@@ -423,9 +417,8 @@ body.gl .sphere{display:none}
   width:auto;height:auto;
   max-width:74%;max-height:34px;
   object-fit:contain;
-  /* brightness(0) flattens the mark, invert lifts it to white, and the last
-     step lands it on parchment so difference resolves to a true black */
-  filter:brightness(0) invert(1) brightness(0.898);
+  /* every mark flattened to solid ink, whatever colour it arrived in */
+  filter:brightness(0);
   opacity:0;transform:translateY(12px);
   transition:opacity .7s ease,transform .7s cubic-bezier(.16,.84,.28,1);
   transition-delay:calc(var(--i,0) * 26ms);
@@ -680,6 +673,21 @@ body.gl .sphere{display:none}
   .rail{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--s-15) var(--s-19)}
 }
 @media (max-width:680px){
+  /* the tagline runs at display leading, which collides once the lines wrap */
+  .about-tagline{font-size:var(--text-subheading);line-height:1.05;max-width:none;text-align:left;margin-bottom:var(--s-46)}
+  /* two columns on a phone leaves three words a line */
+  .about-body{grid-template-columns:1fr;gap:var(--s-19)}
+  /* the name was wrapping onto a second line and doubling the bar height */
+  .wordmark span{display:none}
+  .nav{padding-block:var(--s-15)}
+  /* content scrolls under a transparent bar and collides with it */
+  .nav.stuck{background:rgba(229,228,224,.94);backdrop-filter:blur(8px)}
+  /* the counter-drift is off here, so the room reserved for it is dead space */
+  .tiles{padding-bottom:0}
+  .project .tiles{margin-top:var(--s-30)}
+  .cf-range{flex-direction:column;align-items:flex-start;gap:var(--s-15)}
+  .rng{flex-direction:row;align-items:center;gap:var(--s-15);padding-top:0}
+
   .logo-grid{grid-template-columns:repeat(2,1fr)}
   .facts{grid-template-columns:1fr}
   .fact + .fact{border-left:0;padding-left:0}
