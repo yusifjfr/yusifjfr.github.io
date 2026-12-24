@@ -22,7 +22,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23e5e4e0%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231d1d1d%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%2020%20L50%2054%22%2F%3E%3Cpath%20d%3D%22M78%2020%20L50%2054%22%2F%3E%3Cpath%20d%3D%22M50%2054%20L50%2072%20C50%2083%2039.5%2085.5%2031.5%2079%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    OFF+BRAND. design language — adapted for Yusif Jafarzade
@@ -39,7 +39,7 @@
   --iridescent:linear-gradient(255deg, rgb(250,203,14), rgb(240,107,168) 30%, rgb(120,186,230) 65%, rgb(255,255,255));
 
   /* Typeface — Ataero Retina OB substitute per the system's own guidance */
-  --font:'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font:'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
   /* Type scale (Minor Third from 16px, fluid) */
   --text-display:clamp(46px, 8.4vw, 103px);
@@ -118,7 +118,7 @@ ul{list-style:none}
   text-transform:uppercase;
   font-weight:400;
 }
-.label--strong{font-weight:700}
+.label--strong{font-weight:400}
 
 /* Ghost text link — the only clickable element style */
 .ghost{
@@ -241,7 +241,7 @@ ul{list-style:none}
 }
 /* the nav sits straight on the body — no bar, just a hairline once you move */
 .nav.stuck{border-bottom-color:var(--ash)}
-.wordmark{display:inline-flex;align-items:center;gap:var(--s-8);font-size:var(--text-caption);font-weight:700;letter-spacing:var(--tracking-label);text-transform:uppercase}
+.wordmark{display:inline-flex;align-items:center;gap:var(--s-8);font-size:var(--text-caption);font-weight:400;letter-spacing:var(--tracking-label);text-transform:uppercase}
 .nav-mid{display:flex;gap:var(--s-30)}
 .nav-mid a{font-size:var(--text-caption);letter-spacing:var(--tracking-label);text-transform:uppercase;position:relative}
 .nav-mid a::after{content:'';position:absolute;left:0;right:0;bottom:-4px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.7,.3,1)}
@@ -741,6 +741,12 @@ section[id]{ scroll-margin-top:96px; }
 @media(max-width:680px){
   .foot-cols a, .foot-base a{ min-height:32px; padding-block:6px; }
 }
+
+/* Headings default to bold in the UA stylesheet. With a single 400 face
+   loaded the browser was SYNTHESISING that bold - faux-bolding the project
+   titles and capability names, which is exactly the crude look a single
+   weight is meant to avoid. */
+h1,h2,h3,h4,h5,h6{ font-weight:400; }
 
 /* Form controls do not inherit font-family, so the buttons, the brief field
    and the arrow glyphs inside them were rendering in the browser's Arial -
