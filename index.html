@@ -1361,7 +1361,6 @@ html{ font-family:var(--font); }
   'uniform vec2 uRes;uniform vec2 uCenter;uniform float uRadius;uniform float uAlpha;',
   'uniform float uSat;uniform sampler2D uSim;uniform vec2 uSimSize;',
   'uniform vec3 uLight;uniform float uBump;uniform float uRipple;',
-  'uniform sampler2D uMat;',
   /* Smoothed bilinear: bend the sample coordinate with smoothstep so the
      interpolation is C1 across texel edges. One tap, and it removes the grid
      structure that a big sphere magnifies out of a low-res field. */
@@ -1371,6 +1370,34 @@ html{ font-family:var(--font); }
   '  f=f*f*(3.0-2.0*f);',
   '  return texture2D(uSim,(i+f+0.5)/uSimSize).r;',
   '}',
+  /* ---- the body's colour ----
+     This was a photographed plate sampled as a matcap, and it carried two
+     faults that no amount of cropping fixed: the studio ground behind the
+     sphere bled into the silhouette as a grey halo, and a 640px JPEG blown up
+     to full bleed simply ran out of resolution. The reference's sphere is a
+     smooth gradient, which is the one thing a shader does perfectly - so it
+     is evaluated per pixel here instead. No ground to bleed, no texels to
+     magnify, no JPEG, and it is exact at any size the sphere ever reaches.
+     The colours are the reference's own, sampled off its live site. */
+  'const vec3 C_CREAM=vec3(0.992,0.965,0.890);',
+  'const vec3 C_BLUSH=vec3(0.992,0.835,0.804);',
+  'const vec3 C_ROSE =vec3(0.969,0.604,0.675);',
+  'const vec3 C_AMBER=vec3(0.984,0.604,0.353);',
+  'const vec3 C_SAND =vec3(0.839,0.800,0.667);',
+  'vec3 blob(vec3 b,vec3 c,vec2 q,vec2 p,float r,float s){',
+  '  float t=clamp(1.0-distance(q,p)/r,0.0,1.0);',
+  '  return mix(b,c,t*t*(3.0-2.0*t)*s);}',
+  'vec3 bubble(vec2 q){',
+  '  vec3 c=C_CREAM;',
+  '  c=blob(c,C_AMBER,q,vec2( 0.26,-0.10),1.45,0.90);',
+  '  c=blob(c,C_ROSE ,q,vec2(-0.52, 0.12),1.35,0.85);',
+  '  c=blob(c,C_BLUSH,q,vec2(-0.10,-0.55),1.20,0.55);',
+  '  c=blob(c,C_SAND ,q,vec2( 0.60, 0.55),1.10,0.50);',
+  '  c=blob(c,C_CREAM,q,vec2( 0.05,-0.80),1.15,0.60);',
+  '  c=blob(c,C_CREAM,q,vec2(-0.80, 0.70),1.00,0.45);',
+  /* the reference lifts very slightly towards the silhouette, with no rim */
+  '  float e=clamp((length(q)-0.72)/0.38,0.0,1.0);',
+  '  return mix(c,vec3(0.99,0.97,0.93),e*e*0.30);}',
   /* overlay: the blend mode that turns a lambert term into crisp crests */
   'float ov(float b,float s){return b<0.5?(2.0*b*s):(1.0-2.0*(1.0-b)*(1.0-s));}',
   'vec3 overlay(vec3 b,float s){return vec3(ov(b.r,s),ov(b.g,s),ov(b.b,s));}',
@@ -1412,8 +1439,8 @@ html{ font-family:var(--font); }
      lookup stays inside the plate's sphere and the rim never picks up the
      studio ground. Offsetting it by the ripple gradient refracts the
      photograph rather than merely shading it, which is what sells liquid. */
-  '  vec2 muv=q*0.47+0.5+vec2(-hx,-hy)*uBump*0.016;',
-  '  vec3 base=texture2D(uMat,clamp(muv,0.002,0.998)).rgb;',
+  '  vec2 bq=q+vec2(-hx,-hy)*uBump*0.016;',
+  '  vec3 base=bubble(bq);',
   /* The plate is vivid but dark, and near-black copy sits over this body.
      Lift only its dark areas towards white so the headline keeps its contrast,
      then put the chroma back at that higher lightness - lifting on its own
@@ -1498,43 +1525,22 @@ html{ font-family:var(--font); }
   ['uTex','uCenter','uCenter2','uRadius','uStrength','uStrength2','uTime','uNoiseSpeed','uNoiseAmp','uNoiseFreq']
     .forEach(function(k){ if(progDrop) UD[k]=gl.getUniformLocation(progDrop,k); });
   ['uTex','uSize'].forEach(function(k){ if(progSim) US[k]=gl.getUniformLocation(progSim,k); });
-  ['uRes','uCenter','uRadius','uAlpha','uSat','uSim','uSimSize','uLight','uBump','uRipple','uMat']
+  ['uRes','uCenter','uRadius','uAlpha','uSat','uSim','uSimSize','uLight','uBump','uRipple']
     .forEach(function(k){ UM[k]=gl.getUniformLocation(progMain,k); });
 
-  /* ---------- matcap ----------
-     Start the texture as a single neutral pixel so the first frames draw
-     before the photograph has decoded, then swap the image in on load. The
-     image is flipped on upload because q.y runs up and image rows run down. */
-  var MATCAP_SRC='assets/matcap.jpg';
-  var matTex=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,matTex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,
-                new Uint8Array([236,232,226,255]));
-  function matParams(){
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  }
-  matParams();
-  (function(){
-    var im=new Image();
-    im.onload=function(){
-      gl.bindTexture(gl.TEXTURE_2D,matTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-      matParams();
-    };
-    im.src=MATCAP_SRC;
-  })();
 
   document.body.classList.add('gl');
 
   var dpr=1,W=0,H=0,small=false;
   function resize(){
     small=innerWidth<=680;
-    dpr=Math.min(window.devicePixelRatio||1,small?2.0:2.5);
+    /* The body is a smooth gradient, so supersampling it buys nothing the
+       eye can find, while costing pixels quadratically - at dpr 2 this shader
+       was running over four million pixels a frame and landing just past the
+       16.7ms budget, which drops it to every second vsync and halves the
+       frame rate. The silhouette is feathered over ~20px, so it does not
+       alias at this scale either. */
+    dpr=Math.min(window.devicePixelRatio||1,small?1.75:1.6);
     W=Math.round(innerWidth*dpr);H=Math.round(innerHeight*dpr);
     cv.width=W;cv.height=H;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
   }
@@ -1726,8 +1732,6 @@ html{ font-family:var(--font); }
     gl.useProgram(progMain);bindQuad(progMain);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     if(sim){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sim.coarse.tex);gl.uniform1i(UM.uSim,0);}
-    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,matTex);gl.uniform1i(UM.uMat,1);
-    gl.activeTexture(gl.TEXTURE0);   /* leave unit 0 current for the sim passes */
     gl.uniform2f(UM.uRes,W,H);
     gl.uniform2f(UM.uCenter,cur.cx,cur.cy);
     gl.uniform1f(UM.uRadius,r);
