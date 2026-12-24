@@ -1414,16 +1414,11 @@ html{ font-family:var(--font); }
      washes the colour straight out, which is what made the first pass grey.
      uSat still swings the richness across the scroll. */
   '  float bl=dot(base,vec3(0.2126,0.7152,0.0722));',
-  '  base=mix(base,vec3(1.0),clamp((0.52-bl)*0.95,0.0,0.45));',
-  '  float nl=dot(base,vec3(0.2126,0.7152,0.0722));',
-  '  base=clamp(mix(vec3(nl),base,1.30+0.40*uSat),0.0,1.0);',
+  '  base=clamp(mix(vec3(bl),base,0.94+0.42*uSat),0.0,1.0);',
   '  base=mix(base,vec3(1.0),pow(1.0-z,3.0)*0.05);',
   
-  '  vec3 col=mix(base,overlay(base,light),0.72);',
+  '  vec3 col=mix(base,overlay(base,light),0.52);',
   /* a whisper of specular, cyan, exactly as the reference weights it */
-  '  vec3 refl=reflect(-normalize(uLight),rn);',
-  '  float spec=pow(max(refl.z,0.0),8.0);',
-  '  col+=0.025*spec*vec3(0.47,0.729,0.9);',
   /* a sub-LSB dither: without it a body this large bands visibly */
   '  float dth=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);',
   '  col+=(dth-0.5)/255.0;',
